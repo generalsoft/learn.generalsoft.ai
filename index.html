@@ -46,13 +46,25 @@
         }
       }(window.location));
     </script>
-    <!-- Google Analytics (GA4) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-86LWCL4FNH"></script>
+    <!--
+      Google Analytics (GA4).
+      Kept inline in the head so the tag starts downloading before the React
+      bundle, and skipped on local dev hosts so test traffic never reaches the
+      property. The measurement ID must stay in sync with GA_MEASUREMENT_ID in
+      src/services/analytics.ts (used as the `send_to` value of app events).
+    -->
     <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-86LWCL4FNH');
+      if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { window.dataLayer.push(arguments); };
+        window.gtag('js', new Date());
+        window.gtag('config', 'G-86LWCL4FNH');
+
+        var gtagScript = document.createElement('script');
+        gtagScript.async = true;
+        gtagScript.src = 'https://www.googletagmanager.com/gtag/js?id=G-86LWCL4FNH';
+        document.head.appendChild(gtagScript);
+      }
     </script>
   </head>
   <body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen">

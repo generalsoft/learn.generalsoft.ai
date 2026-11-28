@@ -1,22 +1,77 @@
-const ANALYTICS_ID = import.meta.env.VITE_ANALYTICS_ID || '';
+/**
+ * GA4 measurement ID (`G-…`).
+ *
+ * `VITE_ANALYTICS_ID` wins when it is defined, but the GitHub Pages workflow
+ * only injects the `VITE_FIREBASE_*` variables, so the property that
+ * `index.html` loads is used as the fallback. Keep the two in sync — the test
+ * suite fails if `index.html` and this constant drift apart.
+ */
+export const GA_MEASUREMENT_ID = import.meta.env.VITE_ANALYTICS_ID || 'G-86LWCL4FNH';
+
 const IS_DEV = import.meta.env.DEV;
+
+type Gtag = (command: string, ...args: unknown[]) => void;
+
+/**
+ * Returns the gtag.js command queue, if the tag in `index.html` has loaded.
+ * Read lazily on every call so events fired before the async script resolves
+ * are queued by `window.gtag` rather than lost.
+ */
+const getGtag = (): Gtag | null => {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  const gtag = (window as Window & { gtag?: unknown }).gtag;
+  return typeof gtag === 'function' ? (gtag as Gtag) : null;
+};
 
 export const trackEvent = (eventName: string, params: Record<string, any> = {}) => {
   if (IS_DEV) {
     console.log(`[Analytics Dev] Event: ${eventName}`, params);
   }
 
-  if (!ANALYTICS_ID) {
+  getGtag()?.('event', eventName, {
+    ...params,
+    send_to: GA_MEASUREMENT_ID,
+  });
+};
+
+/**
+ * Reports a client-side navigation as a GA4 `page_view`.
+ *
+ * The `gtag('config')` call in `index.html` already reports the document the
+ * visitor landed on, so `RouteAnalytics` skips the first render and only sends
+ * the views for subsequent router navigations.
+ */
+export const trackPageView = (path: string, title?: string) => {
+  if (IS_DEV) {
+    console.log(`[Analytics Dev] Page view: ${path}`);
+  }
+
+  const gtag = getGtag();
+  if (!gtag) {
     return;
   }
 
-  // Support Standard Google Analytics gtag.js format if loaded
-  if (typeof window !== 'undefined' && (window as any).gtag) {
-    (window as any).gtag('event', eventName, {
-      ...params,
-      send_to: ANALYTICS_ID,
-    });
+  // GA4 expects a full URL in `page_location` and silently drops undefined
+  // values, so optional fields are only added when they are available.
+  const params: Record<string, unknown> = {
+    page_path: path,
+    send_to: GA_MEASUREMENT_ID,
+  };
+
+  const origin = typeof window !== 'undefined' ? window.location?.origin : undefined;
+  if (origin) {
+    params.page_location = `${origin}${path}`;
   }
+
+  const pageTitle = title ?? (typeof document !== 'undefined' ? document.title : '');
+  if (pageTitle) {
+    params.page_title = pageTitle;
+  }
+
+  gtag('event', 'page_view', params);
 };
 
 export const analytics = {

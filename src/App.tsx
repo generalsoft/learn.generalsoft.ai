@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'rea
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import FloatingContact from './components/FloatingContact';
+import RouteAnalytics from './components/RouteAnalytics';
 import Home from './pages/Home';
 import Business from './pages/Business';
 import Schools from './pages/Schools';
@@ -40,6 +41,8 @@ function RegisterFormRedirect() {
 export default function App() {
   return (
     <Router>
+      {/* Reports client-side navigations to GA4 (see services/analytics.ts). */}
+      <RouteAnalytics />
       <div className="flex flex-col min-h-screen bg-slate-50">
         <Navbar />
         {/* Main layout container with padding-top offset for fixed navbar */}
